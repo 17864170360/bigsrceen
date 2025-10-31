@@ -135,16 +135,13 @@ export default {
       Matter.Render.run(this.render);
       
       // 添加引擎更新调试日志
-      this.engine.on('tick', () => {
+      Matter.Events.on(this.engine, 'tick', () => {
         console.log('Engine ticked');
         if (this.objects.length > 0) {
           console.log('First object position:', this.objects[0].position);
           console.log('First object velocity:', this.objects[0].velocity);
           console.log('First object acceleration:', this.objects[0].acceleration);
           console.log('First object force:', this.objects[0].force);
-          
-          // 尝试手动移动物体
-          Matter.Body.translate(this.objects[0], { x: 1, y: 1 });
         }
       });
       
@@ -255,17 +252,17 @@ export default {
       if (body) {
         // 直接设置初始速度
         Matter.Body.setVelocity(body, {
-          x: (Math.random() - 0.5) * 10, // 增加初始速度
-          y: (Math.random() - 0.5) * 10
+          x: (Math.random() - 0.5) * 20, // 增大初始速度
+          y: (Math.random() - 0.5) * 20
         });
         
         // 确保物体受重力影响
         body.gravityScale = 1;
         
-        // 确保物体不受摩擦力影响
-        body.friction = 0;
-        body.frictionAir = 0;
-        body.frictionStatic = 0;
+        // 设置适当的摩擦力
+        body.friction = 0.1;
+        body.frictionAir = 0.01; // 添加空气阻力
+        body.frictionStatic = 0.5;
         
         Matter.World.add(this.world, body);
         this.objects.push(body);
@@ -617,8 +614,8 @@ export default {
   height: 100%;
   background-color: #1a1a2e;
 }
-</style>
 
+.control-group {
   margin-bottom: 15px;
   display: flex;
   flex-direction: column;
@@ -629,7 +626,6 @@ export default {
   font-weight: bold;
   color: #e94560;
 }
-
 .control-group input[type="range"] {
   width: 100%;
   height: 6px;
@@ -650,104 +646,104 @@ export default {
 }
 
 .control-group input[type="range"]::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  background: #e94560;
-  border-radius: 50%;
-  cursor: pointer;
-  border: none;
-}
+    width: 16px;
+    height: 16px;
+    background: #e94560;
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
 
-.control-group select {
-  padding: 8px;
-  background: #0f3460;
-  color: #fff;
-  border: 1px solid #e94560;
-  border-radius: 4px;
-  font-size: 14px;
-}
+  .control-group select {
+    padding: 8px;
+    background: #0f3460;
+    color: #fff;
+    border: 1px solid #e94560;
+    border-radius: 4px;
+    font-size: 14px;
+  }
 
-.control-group span {
-  color: #fca311;
-  font-weight: bold;
-  text-align: right;
-}
+  .control-group span {
+    color: #fca311;
+    font-weight: bold;
+    text-align: right;
+  }
 
-.control-group .btn {
-  padding: 8px 12px;
-  margin-right: 5px;
-  margin-bottom: 5px;
-  border: none;
-  border-radius: 4px;
-  color: #fff;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.3s;
-}
+  .control-group .btn {
+    padding: 8px 12px;
+    margin-right: 5px;
+    margin-bottom: 5px;
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
 
-.control-group .btn-primary {
-  background: #1982c4;
-}
+  .control-group .btn-primary {
+    background: #1982c4;
+  }
 
-.control-group .btn-primary:hover {
-  background: #1565c0;
-}
+  .control-group .btn-primary:hover {
+    background: #1565c0;
+  }
 
-.control-group .btn-danger {
-  background: #e94560;
-}
+  .control-group .btn-danger {
+    background: #e94560;
+  }
 
-.control-group .btn-danger:hover {
-  background: #b31312;
-}
+  .control-group .btn-danger:hover {
+    background: #b31312;
+  }
 
-.control-group .btn-success {
-  background: #1f8a70;
-}
+  .control-group .btn-success {
+    background: #1f8a70;
+  }
 
-.control-group .btn-success:hover {
-  background: #155d4c;
-}
+  .control-group .btn-success:hover {
+    background: #155d4c;
+  }
 
-.control-group .btn-info {
-  background: #6a4c93;
-}
+  .control-group .btn-info {
+    background: #6a4c93;
+  }
 
-.control-group .btn-info:hover {
-  background: #553c8b;
-}
+  .control-group .btn-info:hover {
+    background: #553c8b;
+  }
 
-.control-group .btn-warning {
-  background: #fca311;
-  color: #1a1a2e;
-}
+  .control-group .btn-warning {
+    background: #fca311;
+    color: #1a1a2e;
+  }
 
-.control-group .btn-warning:hover {
-  background: #ff8c00;
-}
+  .control-group .btn-warning:hover {
+    background: #ff8c00;
+  }
 
-.physics-canvas {
-  width: 100%;
-  height: 100%;
-  cursor: crosshair;
-}
+  .physics-canvas {
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
 
-/* 滚动条样式 */
-.controls::-webkit-scrollbar {
-  width: 8px;
-}
+  /* 滚动条样式 */
+  .controls::-webkit-scrollbar {
+    width: 8px;
+  }
 
-.controls::-webkit-scrollbar-track {
-  background: #0f3460;
-  border-radius: 4px;
-}
+  .controls::-webkit-scrollbar-track {
+    background: #0f3460;
+    border-radius: 4px;
+  }
 
-.controls::-webkit-scrollbar-thumb {
-  background: #e94560;
-  border-radius: 4px;
-}
+  .controls::-webkit-scrollbar-thumb {
+    background: #e94560;
+    border-radius: 4px;
+  }
 
-.controls::-webkit-scrollbar-thumb:hover {
-  background: #b31312;
-}
+  .controls::-webkit-scrollbar-thumb:hover {
+    background: #b31312;
+  }
 </style>
