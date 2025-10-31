@@ -54,20 +54,8 @@
             </div>
           </div>
           <!-- center数据分区四、五、六 -->
-          <div class="bottom-box">
-            <div>
-              <dv-border-box-12>
-                <centerLeft2 />
-              </dv-border-box-12>
-            </div>
-            <div>
-              <center1 />
-            </div>
-            <div>
-              <dv-border-box-12>
-                <centerRight2 />
-              </dv-border-box-12>
-            </div>
+          <div class="bottom-box23">
+            <PhysicsSandbox />
           </div>
           <!-- bottom数据 分区七、八、九 -->
           <div class="bottom2-box">
@@ -109,6 +97,7 @@ import center1 from './center1'
 import center2 from './center2'
 import bottomLeft from './bottomLeft'
 import bottomRight from './bottomRight'
+import PhysicsSandbox from '../components/PhysicsSandbox'
 import {
   getPartition10Data
 } from "@/api/home.js";
@@ -137,7 +126,8 @@ export default {
     center1,
     center2,
     bottomLeft,
-    bottomRight
+    bottomRight,
+    PhysicsSandbox
   },
   mounted() {
     this.timeFn()
