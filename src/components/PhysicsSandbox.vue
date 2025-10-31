@@ -54,7 +54,8 @@
       </div>
       
       <div class="control-group">
-        <button @click="toggleSimulation" class="btn btn-primary">
+        <button @click="startSimulation" v-if="!isStarted" class="btn btn-success">开始</button>
+        <button @click="toggleSimulation" v-else class="btn btn-primary">
           {{ isPaused ? '继续' : '暂停' }}
         </button>
         <button @click="resetSimulation" class="btn btn-danger">重置</button>
@@ -81,6 +82,7 @@ export default {
       mouse: null,
       mouseConstraint: null,
       isPaused: false,
+      isStarted: false,
       selectedShape: 'circle',
       objectParams: {
         mass: 1,
@@ -90,7 +92,7 @@ export default {
       },
       gravity: {
         x: 0,
-        y: 30 // 增加重力强度
+        y: 5 // 增加重力强度
       },
       gravityAngle: 90,
       mouseRepulsion: 50,
@@ -98,9 +100,10 @@ export default {
     };
   },
   mounted() {
-    this.initPhysics();
-    this.setupEventListeners();
-  },
+      this.initPhysics();
+      this.setupEventListeners();
+      console.log('Canvas dimensions:', this.$refs.canvas.clientWidth, this.$refs.canvas.clientHeight);
+    },
   beforeDestroy() {
     this.cleanup();
   },
@@ -111,6 +114,7 @@ export default {
   },
   methods: {
     initPhysics() {
+      console.log('Canvas ref:', this.$refs.canvas);
       // 创建引擎
       this.engine = Matter.Engine.create();
       this.world = this.engine.world;
@@ -126,17 +130,22 @@ export default {
           width: this.$refs.canvas.clientWidth,
           height: this.$refs.canvas.clientHeight,
           wireframes: false,
-          background: '#1a1a2e'
+          background: '#16213e' // 匹配CSS背景色
         }
       });
       
-      // 运行引擎和渲染器
+      // 启动引擎和渲染器
       Matter.Engine.run(this.engine);
       Matter.Render.run(this.render);
+      
+      // 设置状态
+      this.isStarted = true;
+      this.isPaused = false;
       
       // 添加引擎更新调试日志
       Matter.Events.on(this.engine, 'tick', () => {
         console.log('Engine ticked');
+        console.log('World bodies:', this.world.bodies.length);
         if (this.objects.length > 0) {
           console.log('First object position:', this.objects[0].position);
           console.log('First object velocity:', this.objects[0].velocity);
@@ -145,12 +154,17 @@ export default {
         }
       });
       
+      // 添加渲染事件日志
+      Matter.Events.on(this.render, 'afterRender', () => {
+        console.log('Render frame completed');
+      });
+      
       // 创建鼠标交互
       this.mouse = Matter.Mouse.create(this.$refs.canvas);
       this.mouseConstraint = Matter.MouseConstraint.create(this.engine, {
         mouse: this.mouse,
         constraint: {
-          stiffness: 0.2,
+          stiffness: 0.5,
           render: {
             visible: false
           }
@@ -172,6 +186,7 @@ export default {
       console.log('重力设置:', this.world.gravity);
       console.log('渲染器已创建:', this.render);
       console.log('引擎是否正在运行:', this.engine.running);
+      console.log('渲染器DOM元素:', this.render.canvas);
     },
     
     setupEventListeners() {
@@ -196,6 +211,7 @@ export default {
       const angle = this.gravityAngleRadians;
       const magnitude = Math.abs(this.gravity.y);
       
+      // 在Matter.js中，y轴向下为正，所以需要将重力方向调整为向下
       this.world.gravity.x = Math.cos(angle) * magnitude;
       this.world.gravity.y = Math.sin(angle) * magnitude;
       
@@ -204,6 +220,13 @@ export default {
       
       // 添加调试信息
       console.log('重力方向已更新:', this.world.gravity);
+      console.log('重力角度:', this.gravityAngle);
+      console.log('重力大小:', magnitude);
+      
+      // 实时跟踪重力变化
+      setInterval(() => {
+        console.log('当前重力设置:', this.world.gravity);
+      }, 1000);
     },
     
     createBoundaries() {
@@ -212,6 +235,10 @@ export default {
       
       // 边界厚度
       const thickness = 20;
+      
+      console.log('Creating boundaries');
+      console.log('Canvas width:', width);
+      console.log('Canvas height:', height);
       
       // 创建边界
       const boundaries = [
@@ -222,12 +249,18 @@ export default {
       ];
       
       Matter.World.add(this.world, boundaries);
+      console.log('Added boundaries to world');
+      console.log('Total bodies in world:', this.world.bodies.length);
     },
     
     createObject(event) {
       const rect = this.$refs.canvas.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
+      
+      console.log('Creating object at position:', x, y);
+      console.log('Selected shape:', this.selectedShape);
+      console.log('Object parameters:', this.objectParams);
       
       let body;
       
@@ -249,23 +282,50 @@ export default {
           break;
       }
       
+      console.log('Created body:', body);
+      
       if (body) {
-        // 直接设置初始速度
+        // 设置物体质量
+        Matter.Body.setMass(body, this.objectParams.mass * 10);
+        console.log('Set mass to:', body.mass);
+        
+        // 直接设置初始速度（增加速度以观察明显运动）
         Matter.Body.setVelocity(body, {
-          x: (Math.random() - 0.5) * 20, // 增大初始速度
-          y: (Math.random() - 0.5) * 20
+          x: (Math.random() - 0.5) * 50,
+          y: (Math.random() - 0.5) * 50
         });
+        console.log('Set initial velocity:', body.velocity);
         
         // 确保物体受重力影响
         body.gravityScale = 1;
+        console.log('Set gravity scale to:', body.gravityScale);
         
         // 设置适当的摩擦力
-        body.friction = 0.1;
-        body.frictionAir = 0.01; // 添加空气阻力
-        body.frictionStatic = 0.5;
+        body.friction = this.objectParams.friction;
+        body.frictionAir = 0.001;
+        body.frictionStatic = 0.1;
+        console.log('Set friction properties:', {
+          friction: body.friction,
+          frictionAir: body.frictionAir,
+          frictionStatic: body.frictionStatic
+        });
+        
+        // 调整物体的初始位置，确保在画布内
+        Matter.Body.setPosition(body, {
+          x: Math.max(50, Math.min(this.$refs.canvas.clientWidth - 50, x)),
+          y: Math.max(50, Math.min(this.$refs.canvas.clientHeight - 50, y))
+        });
+        console.log('Set initial position to:', body.position);
         
         Matter.World.add(this.world, body);
+        console.log('Added body to world');
+        
         this.objects.push(body);
+        console.log('Added body to objects array');
+        
+        // 验证物体是否在世界中
+        const isInWorld = this.world.bodies.includes(body);
+        console.log('Body is in world:', isInWorld);
         
         // 添加调试信息
         console.log('物体已添加到世界中:', body);
@@ -284,12 +344,39 @@ export default {
         console.log('物体初始速度:', body.velocity);
         console.log('物体位置:', body.position);
         console.log('物体加速度:', body.acceleration);
+        
+        // 手动计算物体应该受到的重力
+        const expectedGravity = {
+          x: this.world.gravity.x * body.mass,
+          y: this.world.gravity.y * body.mass
+        };
+        console.log('物体应该受到的重力:', expectedGravity);
+        
+        // 检查物体的受力情况
+        console.log('物体的受力情况:', body.force);
+        console.log('物体的初始位置:', body.position);
+        console.log('画布尺寸:', { width: this.$refs.canvas.clientWidth, height: this.$refs.canvas.clientHeight });
+        console.log('物理引擎状态:', this.engine);
+        
+        // 实时跟踪物体的运动状态
+        setInterval(() => {
+          if (this.world.bodies.includes(body)) {
+            console.log('物体当前位置:', body.position);
+            console.log('物体当前速度:', body.velocity);
+            console.log('物体当前加速度:', body.acceleration);
+            console.log('物体当前受力:', body.force);
+            console.log('物体是否在世界中:', this.world.bodies.includes(body));
+          } else {
+            console.log('物体已不在世界中');
+          }
+        }, 1000);
+      } else {
+        console.error('Failed to create body for shape:', this.selectedShape);
       }
     },
     
     getBodyOptions() {
       return {
-        mass: this.objectParams.mass * 10, // 增加质量，确保物体有足够的质量来响应重力
         friction: this.objectParams.friction,
         restitution: this.objectParams.restitution,
         inertia: this.objectParams.inertia,
@@ -508,7 +595,7 @@ export default {
         const distance = Math.sqrt(dx * dx + dy * dy);
         
         if (distance < 100) {
-          const force = (100 - distance) / 100 * this.mouseRepulsion;
+          const force = this.mouseRepulsion / (distance * distance + 1);
           const angle = Math.atan2(dy, dx);
           
           Matter.Body.applyForce(body, body.position, {
@@ -519,17 +606,49 @@ export default {
       });
     },
     
+    startSimulation() {
+      if (!this.engine) {
+        this.initPhysics();
+      } else {
+        // 启动引擎
+        Matter.Engine.run(this.engine);
+        
+        // 启动渲染器
+        Matter.Render.run(this.render);
+        
+        // 设置状态
+        this.isStarted = true;
+        this.isPaused = false;
+        
+        this.showNotification('模拟已开始', 'success');
+      }
+    },
+    
     toggleSimulation() {
+      if (!this.isStarted) return;
+      
       this.isPaused = !this.isPaused;
       
       if (this.isPaused) {
         Matter.Engine.stop(this.engine);
+        Matter.Render.stop(this.render);
+        this.showNotification('模拟已暂停', 'info');
       } else {
         Matter.Engine.run(this.engine);
+        Matter.Render.run(this.render);
+        this.showNotification('模拟已继续', 'info');
       }
     },
     
+
+    
     resetSimulation() {
+      // 停止引擎和渲染器
+      if (this.engine) {
+        Matter.Engine.stop(this.engine);
+        Matter.Render.stop(this.render);
+      }
+      
       // 清除所有物体
       Matter.World.clear(this.world, true);
       this.objects = [];
@@ -537,17 +656,16 @@ export default {
       // 重新创建边界
       this.createBoundaries();
       
-      // 重新启动引擎
-      if (this.isPaused) {
-        Matter.Engine.run(this.engine);
-        this.isPaused = false;
-      }
+      // 重新启动模拟
+      this.startSimulation();
     },
     
     cleanup() {
-      // 停止引擎和渲染器
-      Matter.Engine.stop(this.engine);
-      Matter.Render.stop(this.render);
+      // 停止更新循环
+      if (this.updateLoopId) {
+        cancelAnimationFrame(this.updateLoopId);
+        this.updateLoopId = null;
+      }
       
       // 清除事件监听
       window.removeEventListener('resize', this.handleResize);
@@ -589,17 +707,18 @@ export default {
   width: 100%;
   height: 100%;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
 }
 
 .controls {
+  width: 250px;
   padding: 10px;
   background-color: #16213e;
   color: white;
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
+  flex-direction: column;
+  gap: 15px;
+  overflow-y: auto;
 }
 
 .control-group {
@@ -610,7 +729,6 @@ export default {
 
 .physics-canvas {
   flex: 1;
-  width: 100%;
   height: 100%;
   background-color: #1a1a2e;
 }
@@ -723,7 +841,7 @@ export default {
   }
 
   .physics-canvas {
-    width: 100%;
+    flex: 1;
     height: 100%;
     cursor: crosshair;
   }
